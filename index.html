@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Administrador · El Caballero del Pool (@gentlmanpool.pzo)</title>
+  <link rel="icon" href="logo.jpg" />
+  <link rel="stylesheet" href="styles.css" />
+  <!-- SDK Oficial de Supabase v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+  <!-- ========================================================================
+       1. PANTALLA DE ACCESO / AUTENTICACIÓN DE ADMINISTRADOR
+       Estilo Mercería de Oriente: Solo Contraseña + Guardado en el Navegador
+       ======================================================================== -->
+  <div id="admin-auth-gate" class="modal-backdrop open" style="background: radial-gradient(circle at 50% 30%, #1d1708 0%, #070707 80%);">
+    <div class="modal-card" id="admin-login-card" style="max-width: 410px; text-align: center; transition: opacity 0.35s ease, transform 0.35s ease;">
+      <div class="brand-crest" style="margin: 0 auto 14px; width: 82px; height: 82px; overflow: hidden; padding: 0;">
+        <img src="logo.jpg" alt="El Caballero del Pool" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;" />
+      </div>
+      <span class="section-tag">ADMINISTRACIÓN</span>
+      <h1 style="font-family: var(--font-display); font-size: 1.5rem; color: var(--gold-bright); margin-bottom: 4px;">
+        El Caballero del Pool
+      </h1>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 22px;">
+        Panel de administración
+      </p>
+
+      <!-- Formulario Estilo Mercería de Oriente: Selector de Cuenta + Contraseña de Supabase Auth -->
+      <form id="form-login-password" class="booking-form-stack" style="text-align: left;" autocomplete="on">
+        <!-- Campo de usuario oculto sincronizado con la cuenta seleccionada para que el navegador guarde la clave -->
+        <input type="text" name="username" id="admin-hidden-username" value="dueno@caballerodelpool.com" autocomplete="username" style="display: none;" aria-hidden="true" tabindex="-1" />
+
+        <div class="form-field">
+          <label for="admin-cuenta-select">Cuenta</label>
+          <select id="admin-cuenta-select" name="cuenta" class="select-control">
+            <option value="dueno@caballerodelpool.com">Dueño</option>
+            <option value="administracion@caballerodelpool.com">Administración</option>
+          </select>
+        </div>
+
+        <p id="admin-rol-cuenta" style="font-size: 0.78rem; color: var(--gold-bright); background: rgba(212, 175, 55, 0.1); border: 1px solid var(--gold-border); border-radius: 999px; padding: 4px 12px; text-align: center; font-weight: 700; margin: -4px auto 4px; width: fit-content;">
+          Dueño · dueno@caballerodelpool.com
+        </p>
+
+        <div class="form-field">
+          <label for="admin-password-input">Contraseña</label>
+          <div style="position: relative; display: flex; align-items: center;">
+            <input
+              type="password"
+              id="admin-password-input"
+              name="password"
+              class="input-control"
+              placeholder="Ingresa tu contraseña"
+              autocomplete="current-password"
+              style="width: 100%; padding-right: 44px;"
+              required
+            />
+            <button
+              type="button"
+              id="btn-toggle-pass-visibility"
+              title="Mostrar / ocultar contraseña"
+              aria-label="Mostrar u ocultar contraseña"
+              style="position: absolute; right: 10px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 1rem; padding: 4px;"
+            >
+              👁️
+            </button>
+          </div>
+        </div>
+
+        <label style="display: flex; align-items: center; gap: 9px; font-size: 0.83rem; color: var(--text-light); cursor: pointer; user-select: none; margin: 2px 0 4px;">
+          <input type="checkbox" id="admin-remember-browser" checked style="accent-color: var(--gold-bright); width: 16px; height: 16px; cursor: pointer;" />
+          <span>Guardar contraseña y sesión en este navegador</span>
+        </label>
+
+        <p id="admin-login-error" style="display: none; color: #EF4444; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 8px; padding: 8px 12px; font-size: 0.82rem; font-weight: 700; text-align: center; margin: 0;">
+          Contraseña incorrecta.
+        </p>
+
+        <button type="submit" class="btn-gold" id="btn-login-submit" style="width: 100%; margin-top: 4px;">
+          Entrar
+        </button>
+      </form>
+
+      <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-subtle);">
+        <a href="https://acerojulio307-del.github.io/EL-CABALLERO-DEL-POOL/" style="color: var(--text-muted); font-size: 0.82rem; text-decoration: none;">
+          ← Volver a la página pública del catálogo
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       2. ESTRUCTURA PRINCIPAL DEL PANEL DE ADMINISTRADOR
+       ======================================================================== -->
+  <div class="admin-shell" id="admin-app-shell" style="display: none;">
+
+    <!-- Barra Superior Admin -->
+    <header class="admin-topbar">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div class="brand-crest" style="overflow: hidden; padding: 0;">
+          <img src="logo.jpg" alt="El Caballero del Pool" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;" />
+        </div>
+        <div>
+          <div class="brand-title">PANEL ADMIN · EL CABALLERO DEL POOL</div>
+          <div style="display: flex; align-items: center; gap: 8px; font-size: 0.74rem; color: var(--text-muted);">
+            <span class="pulse-dot"></span>
+            <span id="admin-conn-status">Sincronizado en Tiempo Real</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pestañas de los 4 Módulos -->
+      <nav class="admin-nav-tabs" aria-label="Módulos del Administrador">
+        <button type="button" class="admin-tab-btn active" data-module="reservas">
+          <span>🎱 Reservas &amp; Delivery</span>
+          <span class="notif-badge-pill" id="badge-pendientes-count">0</span>
+        </button>
+        <button type="button" class="admin-tab-btn" data-module="cierres">
+          <span>📊 Cierres &amp; Excel</span>
+        </button>
+        <button type="button" class="admin-tab-btn" data-module="catalogo">
+          <span>🍔 Catálogo</span>
+          <span class="notif-badge-pill" id="badge-catalogo-count" style="background: rgba(212,175,55,0.2); color: var(--gold-bright);">61</span>
+        </button>
+        <button type="button" class="admin-tab-btn" data-module="configuracion">
+          <span>⚙️ Configuración</span>
+        </button>
+      </nav>
+
+      <!-- Acciones Rápidas Derecha -->
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <span id="admin-session-user" style="font-size: 0.78rem; color: var(--gold-bright); background: rgba(212,175,55,0.12); border: 1px solid var(--gold-border); padding: 5px 11px; border-radius: 999px; font-weight: 700;">
+          👤 Sesión: Dueño
+        </span>
+        <button type="button" class="btn-sm accept" id="btn-toggle-browser-notif" title="Activar notificaciones del navegador para nuevas reservas y pedidos de delivery">
+          🔔 Notificaciones: Activas
+        </button>
+        <button type="button" class="btn-sm extend" id="btn-toggle-sound" title="Activar/Silenciar alerta sonora de nuevas reservas y delivery">
+          🔊 Sonido: ON
+        </button>
+        <a href="https://acerojulio307-del.github.io/EL-CABALLERO-DEL-POOL/" target="_blank" class="btn-sm release">
+          ↗ Ver Página Pública
+        </a>
+        <button type="button" class="btn-sm reject" id="btn-admin-logout">
+          Salir
+        </button>
+      </div>
+    </header>
+
+    <main class="admin-main">
+
+      <!-- ====================================================================
+           MÓDULO 1: CENTRO DE RESERVAS EN TIEMPO REAL + MINI MAPA EN VIVO
+           ==================================================================== -->
+      <section id="mod-reservas" class="admin-module">
+        <!-- KPIs Rápidos -->
+        <div class="admin-kpi-grid">
+          <div class="kpi-card">
+            <small>Reservas de Mesa Pendientes</small>
+            <strong id="kpi-pendientes" style="color: #FCD34D;">0</strong>
+          </div>
+          <div class="kpi-card">
+            <small>Pedidos Delivery / Retiro Activos</small>
+            <strong id="kpi-delivery-pendientes" style="color: #38BDF8;">0</strong>
+          </div>
+          <div class="kpi-card">
+            <small>Mesas Ocupadas /Libres (Horario)</small>
+            <strong id="kpi-ocupadas" style="color: var(--table-red);">0 / 14</strong>
+            <span id="kpi-disponibles" style="display: none;">14 / 14</span>
+          </div>
+          <div class="kpi-card">
+            <small>Tarifa Pool Activa</small>
+            <strong id="kpi-tarifa-pool">$6.99 / h</strong>
+          </div>
+        </div>
+
+        <!-- Barra de Filtros de Fecha, Estado y Reserva Manual -->
+        <div class="booking-controls-bar" style="padding: 16px; margin-bottom: 20px;">
+          <div style="display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px;">
+            <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: end;">
+              <div class="form-field">
+                <label for="admin-filtro-fecha">Fecha de Reservas</label>
+                <input type="date" id="admin-filtro-fecha" class="input-control" />
+              </div>
+
+              <div class="form-field">
+                <label for="admin-filtro-hora-mapa">Hora de Inspección del Mapa en Vivo</label>
+                <select id="admin-filtro-hora-mapa" class="select-control"></select>
+              </div>
+
+              <div class="form-field">
+                <label for="admin-filtro-estado">Filtrar por Estado</label>
+                <select id="admin-filtro-estado" class="select-control">
+                  <option value="activas">Activas (Pendientes + Confirmadas)</option>
+                  <option value="todas">Todas las del día</option>
+                  <option value="pendiente">Solo Nuevas / Pendientes</option>
+                  <option value="confirmada">Solo Confirmadas</option>
+                  <option value="finalizada">Finalizadas / Liberadas</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+              <button type="button" class="btn-gold" id="btn-nueva-reserva-manual" style="padding: 10px 16px; font-size: 0.85rem;">
+                + Ocupar / Reservar Mesa Manualmente
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Layout Principal: Lista de Tarjetas de Reserva & Delivery + Mini Mapa en Vivo -->
+        <div class="admin-reservations-layout">
+          <!-- Columna Izquierda: Solicitudes Entrantes de Mesas y Pedidos Delivery -->
+          <div style="display: flex; flex-direction: column; gap: 22px;">
+            <div>
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                <h2 style="font-family: var(--font-display); font-size: 1.2rem; color: var(--gold-bright);">
+                  📋 Solicitudes de Reserva y Mesas Activas
+                </h2>
+                <span style="font-size: 0.8rem; color: var(--text-muted);" id="ui-admin-res-count">0 reservas</span>
+              </div>
+
+              <div class="reservation-cards-list" id="admin-reservations-list">
+                <!-- Tarjetas renderizadas en vivo por admin.js -->
+              </div>
+            </div>
+
+            <!-- Panel en Vivo de Pedidos de Delivery y Retiro -->
+            <div>
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                <h2 style="font-family: var(--font-display); font-size: 1.2rem; color: #38BDF8;">
+                  🛵 Pedidos de Delivery y Retiro en Vivo
+                </h2>
+                <span style="font-size: 0.8rem; color: var(--text-muted);" id="ui-admin-delivery-count">0 pedidos</span>
+              </div>
+
+              <div class="reservation-cards-list" id="admin-delivery-list">
+                <!-- Tarjetas de pedidos delivery renderizadas en vivo por admin.js -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Columna Derecha: Vista Mini del Mapa de Mesas en Vivo -->
+          <aside class="booking-side-card" style="top: 84px;">
+            <div class="booking-side-header" style="display: flex; align-items: center; justify-content: space-between;">
+              <div>
+                <h3>🗺️ Mapa de Mesas en Vivo</h3>
+                <p style="font-size: 0.78rem; color: var(--text-muted);" id="ui-mini-map-subtitle">
+                  Estado actual en el horario seleccionado
+                </p>
+              </div>
+              <div class="map-legend" style="font-size: 0.76rem; gap: 10px;">
+                <span class="legend-item"><span class="legend-dot green"></span> Libre</span>
+                <span class="legend-item"><span class="legend-dot red"></span> Ocupada</span>
+              </div>
+            </div>
+
+            <!-- Mini Mapa SVG de Pool y Comida -->
+            <div id="admin-mini-map-container" style="display: flex; flex-direction: column; gap: 14px;">
+              <!-- Renderizado en admin.js -->
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           MÓDULO 2: CIERRES DIARIOS (12:00 AM), MENSUALES Y EXPORTACIÓN EXCEL
+           ==================================================================== -->
+      <section id="mod-cierres" class="admin-module" style="display: none;">
+        <div class="booking-controls-bar" style="margin-bottom: 20px;">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;">
+            <div>
+              <span class="section-tag">CONTABILIDAD Y REPORTES EN SUPABASE</span>
+              <h2 style="font-family: var(--font-display); font-size: 1.35rem; color: var(--gold-bright); margin-bottom: 4px;">
+                📊 Cierres Diarios (12:00 AM), Cierres Mensuales y Excel
+              </h2>
+              <p style="font-size: 0.84rem; color: var(--text-muted); margin: 0;">
+                Todos los pedidos de Delivery/Retiro y Reservas se guardan en Supabase. Cada día a las <strong>12:00 AM</strong> se realiza el cierre automático del día (y al final del mes el cierre mensual), renovando el día siguiente en <strong>0</strong>. Todos los pagos se coordinan por WhatsApp.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Paneles de Cierre Diario y Cierre Mensual -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; margin-bottom: 22px;">
+          <!-- Tarjeta Cierre Diario -->
+          <div class="modal-card" style="max-width: none; padding: 20px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap;">
+              <div>
+                <span class="section-tag">CIERRE DEL DÍA</span>
+                <h3 style="font-family: var(--font-display); font-size: 1.15rem; color: var(--gold-bright); margin: 0;">
+                  📅 Resumen Diario
+                </h3>
+              </div>
+              <input type="date" id="cierre-dia-fecha" class="input-control" style="max-width: 170px;" />
+            </div>
+
+            <div id="cierre-dia-kpis" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;">
+              <!-- Renderizado en admin.js -->
+            </div>
+
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+              <button type="button" class="btn-gold" id="btn-ejecutar-cierre-dia" style="flex: 1; padding: 10px 14px; font-size: 0.84rem;">
+                🔒 Cerrar Día en Supabase
+              </button>
+              <button type="button" class="btn-whatsapp-green" id="btn-excel-cierre-dia" style="flex: 1; padding: 10px 14px; font-size: 0.84rem; justify-content: center;">
+                📥 Descargar Excel del Día
+              </button>
+            </div>
+          </div>
+
+          <!-- Tarjeta Cierre Mensual -->
+          <div class="modal-card" style="max-width: none; padding: 20px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap;">
+              <div>
+                <span class="section-tag">CIERRE DEL MES</span>
+                <h3 style="font-family: var(--font-display); font-size: 1.15rem; color: #38BDF8; margin: 0;">
+                  🗓️ Resumen Mensual
+                </h3>
+              </div>
+              <input type="month" id="cierre-mes-periodo" class="input-control" style="max-width: 170px;" />
+            </div>
+
+            <div id="cierre-mes-kpis" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;">
+              <!-- Renderizado en admin.js -->
+            </div>
+
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+              <button type="button" class="btn-gold" id="btn-ejecutar-cierre-mes" style="flex: 1; padding: 10px 14px; font-size: 0.84rem;">
+                🔒 Cerrar Mes en Supabase
+              </button>
+              <button type="button" class="btn-whatsapp-green" id="btn-excel-cierre-mes" style="flex: 1; padding: 10px 14px; font-size: 0.84rem; justify-content: center;">
+                📥 Descargar Excel del Mes
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Historiales de Cierres Guardados en Supabase -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px;">
+          <div class="modal-card" style="max-width: none; padding: 18px;">
+            <h3 style="font-family: var(--font-display); font-size: 1.05rem; color: var(--gold-bright); margin-bottom: 12px;">
+              🗂️ Historial de Cierres Diarios
+            </h3>
+            <div id="lista-cierres-diarios" style="display: flex; flex-direction: column; gap: 8px;">
+              <!-- Lista -->
+            </div>
+          </div>
+
+          <div class="modal-card" style="max-width: none; padding: 18px;">
+            <h3 style="font-family: var(--font-display); font-size: 1.05rem; color: #38BDF8; margin-bottom: 12px;">
+              📚 Historial de Cierres Mensuales
+            </h3>
+            <div id="lista-cierres-mensuales" style="display: flex; flex-direction: column; gap: 8px;">
+              <!-- Lista -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           MÓDULO 3: GESTOR DE CATÁLOGO (SIN INVENTARIO NI CONTEO DE STOCK)
+           ==================================================================== -->
+      <section id="mod-catalogo" class="admin-module" style="display: none;">
+        <div class="booking-controls-bar" style="margin-bottom: 22px;">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;">
+            <div>
+              <h2 style="font-family: var(--font-display); font-size: 1.3rem; color: var(--gold-bright);">
+                🍔 Gestor de Catálogo Digital (Sin Inventario)
+              </h2>
+              <p style="font-size: 0.84rem; color: var(--text-muted);">
+                Activa o pausa productos con un clic y controla qué ítems permiten Delivery por WhatsApp (Comida y Bebidas selladas) vs Solo Consumo en Local (Coctelería y Bar).
+              </p>
+            </div>
+            <button type="button" class="btn-gold" id="btn-nuevo-producto">
+              + Nuevo Producto del Menú
+            </button>
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px;">
+            <div class="search-box" style="max-width: 360px;">
+              <span class="search-icon">🔍</span>
+              <input type="search" id="admin-catalog-search" placeholder="Buscar producto por nombre..." />
+            </div>
+
+            <select id="admin-catalog-cat-filter" class="select-control" style="max-width: 260px;">
+              <!-- Categorías -->
+            </select>
+          </div>
+        </div>
+
+        <div class="admin-catalog-grid" id="admin-catalog-grid">
+          <!-- Tarjetas CRUD de productos renderizadas por admin.js -->
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           MÓDULO 3: CONFIGURACIÓN GENERAL DEL LOCAL
+           ==================================================================== -->
+      <section id="mod-configuracion" class="admin-module" style="display: none;">
+        <div class="modal-card" style="max-width: 760px; margin: 0 auto;">
+          <span class="section-tag">PARÁMETROS OPERATIVOS</span>
+          <h2 style="font-family: var(--font-display); font-size: 1.4rem; color: var(--gold-bright); margin-bottom: 6px;">
+            Configuración General · El Caballero del Pool
+          </h2>
+          <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 20px;">
+            Los cambios realizados aquí se actualizan en tiempo real en la página pública del catálogo y reservas.
+          </p>
+
+          <form id="form-config-local" class="booking-form-stack">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px;">
+              <div class="form-field">
+                <label for="cfg-whatsapp">WhatsApp de Pedidos y Reservas (con código país)</label>
+                <input type="text" id="cfg-whatsapp" class="input-control" placeholder="584248901496" required />
+              </div>
+
+              <div class="form-field">
+                <label for="cfg-instagram">Usuario de Instagram</label>
+                <input type="text" id="cfg-instagram" class="input-control" placeholder="@gentlmanpool.pzo" required />
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
+              <div class="form-field">
+                <label for="cfg-tarifa-pool">Precio Hora de Pool (USD)</label>
+                <input type="number" step="0.01" min="1" id="cfg-tarifa-pool" class="input-control" placeholder="6.99" required />
+              </div>
+
+              <div class="form-field">
+                <label for="cfg-tarifa-ref">Tarifa Referencia Operativa (USD)</label>
+                <input type="number" step="0.01" min="1" id="cfg-tarifa-ref" class="input-control" placeholder="7.00" required />
+              </div>
+
+              <div class="form-field">
+                <label for="cfg-duracion-comida">Duración Fija Mesas de Comida (Horas)</label>
+                <input type="number" step="1" min="1" max="6" id="cfg-duracion-comida" class="input-control" placeholder="2" required />
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label for="cfg-ubicacion">Ubicación del Local</label>
+              <input type="text" id="cfg-ubicacion" class="input-control" placeholder="Alta Vista, Puerto Ordaz" required />
+            </div>
+
+            <div class="form-field">
+              <label for="cfg-slogan">Mensaje de Bienvenida (Hero)</label>
+              <input type="text" id="cfg-slogan" class="input-control" placeholder="Bienvenido a El Caballero del Pool — Pool, Comida & Coctelería" required />
+            </div>
+
+            <div class="form-field">
+              <label for="cfg-horario">Texto del Horario Regular</label>
+              <input type="text" id="cfg-horario" class="input-control" placeholder="Martes a Domingo a partir de las 3:00 PM" required />
+            </div>
+
+            <div class="form-field">
+              <label for="cfg-aviso-lunes">Badge Destacado de Apertura los Lunes</label>
+              <input type="text" id="cfg-aviso-lunes" class="input-control" placeholder="¡A partir del 1 de diciembre también abrimos los Lunes! (Todos los días desde las 3:00 PM)" required />
+            </div>
+
+            <div class="form-field">
+              <label for="cfg-aviso-iva">Aviso de IVA y Servicio en el Menú</label>
+              <input type="text" id="cfg-aviso-iva" class="input-control" placeholder="Todos los precios incluyen IVA y no cobramos el 10% de servicio" required />
+            </div>
+
+            <div class="form-field">
+              <label>Cuentas Autorizadas en Supabase Auth</label>
+              <div style="background: var(--bg-deep); border: 1px solid var(--gold-border); border-radius: 10px; padding: 12px 14px; font-size: 0.84rem; color: var(--text-light);">
+                <div>👑 <strong>Dueño:</strong> <code style="color: var(--gold-bright);">dueno@caballerodelpool.com</code></div>
+                <div style="margin-top: 4px;">🛠️ <strong>Administración:</strong> <code style="color: var(--gold-bright);">administracion@caballerodelpool.com</code></div>
+                <small style="display: block; margin-top: 6px; color: var(--text-muted);">Las contraseñas de estas dos cuentas se gestionan directamente desde Supabase (Authentication → Users).</small>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-gold" style="margin-top: 8px;">
+              💾 Guardar Configuración en Tiempo Real
+            </button>
+          </form>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ========================================================================
+       3. MODAL: CREAR / EDITAR PRODUCTO DEL CATÁLOGO
+       ======================================================================== -->
+  <div class="modal-backdrop" id="modal-producto">
+    <div class="modal-card">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
+        <h3 style="font-family: var(--font-display); color: var(--gold-bright);" id="modal-prod-title">
+          Nuevo Producto
+        </h3>
+        <button type="button" class="btn-icon-close" id="btn-close-modal-prod">✕</button>
+      </div>
+
+      <form id="form-producto-crud" class="booking-form-stack">
+        <input type="hidden" id="prod-id" />
+
+        <div class="form-field">
+          <label for="prod-nombre">Nombre del Producto *</label>
+          <input type="text" id="prod-nombre" class="input-control" placeholder="Ej: Hamburguesa Callejera" required />
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 12px;">
+          <div class="form-field">
+            <label for="prod-categoria">Categoría *</label>
+            <select id="prod-categoria" class="select-control" required></select>
+          </div>
+
+          <div class="form-field">
+            <label for="prod-precio">Precio USD *</label>
+            <input type="number" step="0.01" min="0" id="prod-precio" class="input-control" placeholder="9.00" required />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="prod-descripcion">Descripción Breve</label>
+          <textarea id="prod-descripcion" class="input-control" rows="2" placeholder="Ingredientes o detalle del plato/cóctel..."></textarea>
+        </div>
+
+        <div class="form-field">
+          <label for="prod-imagen-file">📸 Subir Foto del Producto (Se guarda en Supabase Storage · Bucket: menu-fotos)</label>
+          <input type="file" id="prod-imagen-file" accept="image/*" class="input-control" />
+        </div>
+
+        <div class="form-field">
+          <label for="prod-imagen-url">O pegar enlace directo de imagen (URL)</label>
+          <input type="text" id="prod-imagen-url" class="input-control" placeholder="https://czettjqwivsvrarvsllr.supabase.co/storage/v1/object/public/menu-fotos/..." />
+        </div>
+
+        <!-- Vista previa instantánea de la foto seleccionada o subida a Supabase -->
+        <div id="prod-imagen-preview-wrap" style="display: none; align-items: center; gap: 12px; background: var(--bg-deep); border: 1px solid var(--gold-border); border-radius: 10px; padding: 10px;">
+          <img id="prod-imagen-preview" src="" alt="Vista previa" style="width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--gold-primary);" />
+          <div style="flex: 1; min-width: 0;">
+            <strong id="prod-upload-status" style="display: block; font-size: 0.82rem; color: var(--table-green);">✔ Imagen lista para guardar en Supabase</strong>
+            <small style="color: var(--text-muted); font-size: 0.75rem; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" id="prod-upload-url-hint"></small>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <strong style="color: var(--text-white); display: block;">Disponible en Menú</strong>
+            <small style="color: var(--text-muted);">Mostrar este producto a los clientes (sin conteo de stock)</small>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="prod-disponible" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <strong style="color: var(--gold-bright); display: block;">Permitir Delivery por WhatsApp</strong>
+            <small style="color: var(--text-muted);">Activar solo para Comida y Bebidas Selladas. Desactivar para Cócteles/Bar.</small>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="prod-permite-delivery" checked />
+            <span class="slider gold-slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <strong style="color: var(--text-white); display: block;">Marcar como Plato / Cóctel Destacado</strong>
+            <small style="color: var(--text-muted);">Muestra insignia dorada ★ Destacado</small>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="prod-destacado" />
+            <span class="slider gold-slider"></span>
+          </label>
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 8px;">
+          <button type="submit" class="btn-gold" id="btn-save-prod" style="flex: 1;">
+            💾 Guardar Producto
+          </button>
+          <button type="button" class="btn-outline-gold" id="btn-cancel-prod">
+            Cancelar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       4. MODAL: CREAR RESERVA / OCUPACIÓN MANUAL DESDE RECEPCIÓN
+       ======================================================================== -->
+  <div class="modal-backdrop" id="modal-reserva-manual">
+    <div class="modal-card">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
+        <h3 style="font-family: var(--font-display); color: var(--gold-bright);">
+          Ocupar / Reservar Mesa desde Recepción
+        </h3>
+        <button type="button" class="btn-icon-close" id="btn-close-modal-manual">✕</button>
+      </div>
+
+      <form id="form-reserva-manual" class="booking-form-stack">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="form-field">
+            <label for="manual-mesa">Mesa *</label>
+            <select id="manual-mesa" class="select-control" required></select>
+          </div>
+          <div class="form-field">
+            <label for="manual-personas">Personas</label>
+            <input type="number" min="1" max="12" id="manual-personas" class="input-control" value="4" />
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+          <div class="form-field">
+            <label for="manual-fecha">Fecha *</label>
+            <input type="date" id="manual-fecha" class="input-control" required />
+          </div>
+          <div class="form-field">
+            <label for="manual-hora">Hora Exacta *</label>
+            <select id="manual-hora" class="select-control" required></select>
+          </div>
+          <div class="form-field">
+            <label for="manual-duracion">Horas (Pool)</label>
+            <select id="manual-duracion" class="select-control">
+              <option value="1">1 Hora</option>
+              <option value="2" selected>2 Horas</option>
+              <option value="3">3 Horas</option>
+              <option value="4">4 Horas</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="manual-nombre">Nombre del Cliente / Grupo *</label>
+          <input type="text" id="manual-nombre" class="input-control" placeholder="Ej: Cliente en Local / Walk-in" required />
+        </div>
+
+        <div class="form-field">
+          <label for="manual-telefono">Teléfono / WhatsApp *</label>
+          <input type="text" id="manual-telefono" class="input-control" placeholder="Ej: 04248901496" value="04248901496" required />
+        </div>
+
+        <button type="submit" class="btn-gold" style="margin-top: 6px;">
+          🔒 Bloquear Mesa en Rojo Ahora
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Overlay de Animación al Iniciar Sesión: Logo + Dispersión de Partículas Doradas (Burst) + Onda Expansiva -->
+  <div id="login-burst-overlay" style="display: none; position: fixed; inset: 0; z-index: 9999; pointer-events: none; background: radial-gradient(circle at center, rgba(28, 22, 6, 0.96) 0%, rgba(7, 7, 7, 0.98) 75%); align-items: center; justify-content: center; overflow: hidden;">
+    <canvas id="login-burst-canvas" style="position: absolute; inset: 0; width: 100%; height: 100%;"></canvas>
+    <div id="login-burst-wave" style="position: absolute; width: 120px; height: 120px; border-radius: 50%; border: 3px solid rgba(245, 197, 66, 0.9); box-shadow: 0 0 40px rgba(245, 197, 66, 0.7), inset 0 0 30px rgba(245, 197, 66, 0.4); opacity: 0; transform: scale(0.4);"></div>
+    <img id="login-burst-logo" src="logo.jpg" alt="El Caballero del Pool" style="position: relative; z-index: 2; width: 138px; height: 138px; border-radius: 50%; object-fit: cover; border: 3px solid #F5C542; box-shadow: 0 0 35px rgba(245, 197, 66, 0.85), 0 0 80px rgba(212, 175, 55, 0.45); opacity: 0; transform: scale(0.6);" />
+  </div>
+
+  <!-- Contenedor de Notificaciones Toast -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Scripts de Configuración y Lógica Admin -->
+  <script src="config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
