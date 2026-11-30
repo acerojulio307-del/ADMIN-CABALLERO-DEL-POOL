@@ -216,11 +216,16 @@
           <!-- Columna Izquierda: Solicitudes Entrantes de Mesas y Pedidos Delivery -->
           <div style="display: flex; flex-direction: column; gap: 22px;">
             <div>
-              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
                 <h2 style="font-family: var(--font-display); font-size: 1.2rem; color: var(--gold-bright);">
                   📋 Solicitudes de Reserva y Mesas Activas
                 </h2>
-                <span style="font-size: 0.8rem; color: var(--text-muted);" id="ui-admin-res-count">0 reservas</span>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <span style="font-size: 0.8rem; color: var(--text-muted);" id="ui-admin-res-count">0 reservas</span>
+                  <button type="button" class="btn-sm reject" id="btn-vaciar-reservas" title="Eliminar todas las reservas y dejar la lista vacía">
+                    🗑️ Vaciar Reservas
+                  </button>
+                </div>
               </div>
 
               <div class="reservation-cards-list" id="admin-reservations-list">
@@ -230,11 +235,16 @@
 
             <!-- Panel en Vivo de Pedidos de Delivery y Retiro -->
             <div>
-              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
                 <h2 style="font-family: var(--font-display); font-size: 1.2rem; color: #38BDF8;">
                   🛵 Pedidos de Delivery y Retiro en Vivo
                 </h2>
-                <span style="font-size: 0.8rem; color: var(--text-muted);" id="ui-admin-delivery-count">0 pedidos</span>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <span style="font-size: 0.8rem; color: var(--text-muted);" id="ui-admin-delivery-count">0 pedidos</span>
+                  <button type="button" class="btn-sm reject" id="btn-vaciar-pedidos" title="Eliminar todos los pedidos y dejar la lista vacía">
+                    🗑️ Vaciar Pedidos
+                  </button>
+                </div>
               </div>
 
               <div class="reservation-cards-list" id="admin-delivery-list">
