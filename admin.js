@@ -378,8 +378,8 @@
       window.CaballeroDB.obtenerConfiguracion(),
       window.CaballeroDB.obtenerProductos(),
       window.CaballeroDB.obtenerMesas(),
-      window.CaballeroDB.obtenerReservas({ fecha: AdminState.fechaFiltro, soloActivas: false }),
-      window.CaballeroDB.obtenerPedidosDelivery({ fecha: AdminState.fechaFiltro, soloActivas: false })
+      window.CaballeroDB.obtenerReservas({ fecha: null, soloActivas: false }),
+      window.CaballeroDB.obtenerPedidosDelivery({ fecha: null, soloActivas: false })
     ]);
 
     AdminState.config = config;
@@ -389,6 +389,14 @@
     if (!notificarNuevas) {
       reservas.forEach((r) => AdminState.idsReservasConocidas.add(r.id));
       pedidos.forEach((p) => AdminState.idsPedidosConocidos.add(p.id));
+      const pendRes = reservas.filter((r) => r.estado === "pendiente").length;
+      const pendPed = pedidos.filter((p) => p.estado === "pendiente").length;
+      if (pendRes + pendPed > 0) {
+        mostrarToast(
+          `🔔 Tienes ${pendRes} reserva(s) y ${pendPed} pedido(s) pendiente(s) por revisar.`,
+          "info"
+        );
+      }
     } else {
       notificarSiHayNuevaReserva(reservas);
       notificarSiHayNuevoPedidoDelivery(pedidos);
@@ -413,7 +421,7 @@
     );
     reservas.forEach((r) => AdminState.idsReservasConocidas.add(r.id));
     if (nuevaEntrante) {
-      const msg = `Mesa ${nuevaEntrante.mesa_codigo} · ${nuevaEntrante.cliente_nombre} (${Utils.formatHora12(nuevaEntrante.hora_llegada)})`;
+      const msg = `Mesa ${nuevaEntrante.mesa_codigo} · ${nuevaEntrante.cliente_nombre} (${nuevaEntrante.fecha} · ${Utils.formatHora12(nuevaEntrante.hora_llegada)})`;
       reproducirSonidoNuevaReserva();
       mostrarToast(`🔔 ¡Nueva Reserva de Mesa! ${msg}`, "success");
       dispararNotificacionNavegador("🎱 ¡Nueva Reserva de Mesa!", msg);
@@ -455,7 +463,7 @@
 
   async function recargarReservasYMesaMapa(detectarNueva = false) {
     const reservas = await window.CaballeroDB.obtenerReservas({
-      fecha: AdminState.fechaFiltro,
+      fecha: null,
       soloActivas: false
     });
 
@@ -472,7 +480,7 @@
 
   async function recargarPedidosDelivery(detectarNuevo = false) {
     const pedidos = await window.CaballeroDB.obtenerPedidosDelivery({
-      fecha: AdminState.fechaFiltro,
+      fecha: null,
       soloActivas: false
     });
 
@@ -690,6 +698,9 @@
                      </button>`
                   : `<span style="font-size: 0.78rem; color: var(--text-muted);">Mesa liberada (Disponible en verde)</span>`
               }
+              <button type="button" class="btn-sm reject" data-action="eliminar" data-id="${res.id}" title="Eliminar esta reserva permanentemente">
+                🗑️ Eliminar
+              </button>
             </div>
           </article>
         `;
@@ -720,6 +731,10 @@
       } else if (action === "liberar") {
         const res = await window.CaballeroDB.liberarMesaAhora(reservaId);
         mostrarToast(res.mensaje || "Mesa liberada a verde inmediatamente.", "success");
+      } else if (action === "eliminar") {
+        if (!confirm("¿Eliminar esta reserva permanentemente?")) return;
+        await window.CaballeroDB.eliminarReserva(reservaId);
+        mostrarToast("Reserva eliminada.", "info");
       }
 
       await recargarReservasYMesaMapa(false);
@@ -832,6 +847,9 @@
                      </button>`
                   : `<span style="font-size: 0.76rem; color: var(--text-muted);">Pedido finalizado</span>`
               }
+              <button type="button" class="btn-sm reject" data-ped-action="eliminar" data-ped-id="${ped.id}" title="Eliminar este pedido permanentemente">
+                🗑️ Eliminar
+              </button>
             </div>
           </article>
         `;
@@ -843,6 +861,13 @@
         const nuevoEstado = btn.getAttribute("data-ped-action");
         const id = btn.getAttribute("data-ped-id");
         try {
+          if (nuevoEstado === "eliminar") {
+            if (!confirm("¿Eliminar este pedido permanentemente?")) return;
+            await window.CaballeroDB.eliminarPedidoDelivery(id);
+            await recargarPedidosDelivery(false);
+            mostrarToast("Pedido eliminado.", "info");
+            return;
+          }
           await window.CaballeroDB.actualizarEstadoPedidoDelivery(id, nuevoEstado);
           await recargarPedidosDelivery(false);
           mostrarToast(`Estado del pedido actualizado a: ${nuevoEstado.replace("_", " ")}.`, "success");
@@ -1559,6 +1584,29 @@
     btnSound?.addEventListener("click", () => {
       AdminState.sonidoActivo = !AdminState.sonidoActivo;
       btnSound.textContent = AdminState.sonidoActivo ? "🔊 Sonido: ON" : "🔇 Sonido: OFF";
+    });
+
+    // Botones Vaciar Reservas y Vaciar Pedidos (dejar todo limpio en 0)
+    document.getElementById("btn-vaciar-reservas")?.addEventListener("click", async () => {
+      if (!confirm("¿Seguro que deseas eliminar TODAS las reservas y dejar la lista vacía?")) return;
+      try {
+        await window.CaballeroDB.vaciarReservas();
+        await recargarReservasYMesaMapa(false);
+        mostrarToast("Todas las reservas fueron eliminadas.", "success");
+      } catch (err) {
+        mostrarToast("Error al vaciar reservas: " + err.message, "error");
+      }
+    });
+
+    document.getElementById("btn-vaciar-pedidos")?.addEventListener("click", async () => {
+      if (!confirm("¿Seguro que deseas eliminar TODOS los pedidos de Delivery/Retiro y dejar la lista vacía?")) return;
+      try {
+        await window.CaballeroDB.vaciarPedidosDelivery();
+        await recargarPedidosDelivery(false);
+        mostrarToast("Todos los pedidos fueron eliminados.", "success");
+      } catch (err) {
+        mostrarToast("Error al vaciar pedidos: " + err.message, "error");
+      }
     });
 
     // Filtros del Centro de Reservas
