@@ -2022,3 +2022,228 @@ button.nav-link {
     bottom: 82px !important;
   }
 }
+
+/* ============================================================================
+   11. BARRA SUPERIOR ADMIN DESPLEGABLE PREMIUM PARA CELULAR
+   ============================================================================ */
+.admin-topbar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.admin-brand-copy {
+  min-width: 0;
+}
+
+.admin-brand-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.admin-topbar-drawer {
+  display: contents;
+}
+
+.admin-quick-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admin-session-pill {
+  font-size: 0.78rem;
+  color: var(--gold-bright);
+  background: rgba(212, 175, 55, 0.12);
+  border: 1px solid var(--gold-border);
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-mobile-toggle {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .admin-topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 10px 14px;
+    background: linear-gradient(180deg, rgba(16, 14, 8, 0.97) 0%, rgba(10, 10, 10, 0.96) 100%);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--gold-border);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+  }
+
+  .admin-topbar-head {
+    width: 100%;
+    min-height: 46px;
+  }
+
+  .admin-topbar .brand-crest {
+    width: 38px;
+    height: 38px;
+  }
+
+  .admin-topbar .brand-title {
+    font-size: 0.86rem;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .admin-brand-status {
+    font-size: 0.69rem;
+  }
+
+  .admin-mobile-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1.5px solid var(--gold-primary);
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.2), rgba(245, 197, 66, 0.08));
+    color: var(--gold-bright);
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    box-shadow: 0 0 18px rgba(212, 175, 55, 0.22);
+    transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .admin-mobile-toggle:active {
+    transform: scale(0.96);
+  }
+
+  .admin-mobile-toggle.is-open {
+    background: linear-gradient(135deg, var(--gold-primary), var(--gold-bright));
+    color: #0A0A0A;
+    box-shadow: 0 0 22px rgba(245, 197, 66, 0.45);
+  }
+
+  .admin-mobile-chevron {
+    display: inline-block;
+    font-size: 0.92rem;
+    line-height: 1;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .admin-mobile-toggle.is-open .admin-mobile-chevron {
+    transform: rotate(180deg);
+  }
+
+  .admin-mobile-badge {
+    min-width: 19px;
+    height: 19px;
+    font-size: 0.68rem;
+    padding: 0 5px;
+  }
+
+  /* Contenedor desplegable luxury */
+  .admin-topbar-drawer {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow: hidden;
+    max-height: 0;
+    opacity: 0;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 1px solid transparent;
+    pointer-events: none;
+    transform: translateY(-6px);
+    transition:
+      max-height 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.26s ease,
+      transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      margin-top 0.26s ease,
+      padding-top 0.26s ease,
+      border-color 0.26s ease;
+  }
+
+  .admin-topbar-drawer.open {
+    max-height: 540px;
+    opacity: 1;
+    margin-top: 12px;
+    padding-top: 12px;
+    padding-bottom: 4px;
+    border-top-color: rgba(212, 175, 55, 0.28);
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+
+  /* Módulos en grilla 2x2 elegante */
+  .admin-topbar-drawer .admin-nav-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .admin-topbar-drawer .admin-tab-btn {
+    justify-content: center;
+    padding: 11px 10px;
+    font-size: 0.8rem;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .admin-topbar-drawer .admin-tab-btn.active {
+    background: linear-gradient(135deg, var(--gold-primary), var(--gold-bright));
+    color: #0A0A0A;
+    border-color: var(--gold-bright);
+    box-shadow: 0 6px 18px rgba(245, 197, 66, 0.28);
+  }
+
+  /* Controles rápidos en grilla limpia */
+  .admin-topbar-drawer .admin-quick-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+  }
+
+  .admin-topbar-drawer .admin-session-pill {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 7px 12px;
+    font-size: 0.8rem;
+    background: linear-gradient(90deg, rgba(212, 175, 55, 0.14), rgba(245, 197, 66, 0.06));
+  }
+
+  .admin-topbar-drawer .admin-quick-actions .btn-sm {
+    width: 100%;
+    justify-content: center;
+    padding: 9px 10px;
+    font-size: 0.78rem;
+    border-radius: 10px;
+  }
+
+  .admin-main {
+    padding: 16px 12px 28px;
+  }
+}
