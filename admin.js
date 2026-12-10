@@ -560,7 +560,13 @@
     const mesasVerdes = Math.max(0, totalMesas - mesasRojas);
     const tarifa = Number(AdminState.config?.tarifa_pool_usd || 6.99);
 
-    setText("badge-pendientes-count", String(pendientes.length + deliveryActivos.length));
+    const totalPendientesBadge = pendientes.length + deliveryActivos.length;
+    setText("badge-pendientes-count", String(totalPendientesBadge));
+    const badgeMobile = document.getElementById("badge-pendientes-mobile");
+    if (badgeMobile) {
+      badgeMobile.textContent = String(totalPendientesBadge);
+      badgeMobile.style.display = totalPendientesBadge > 0 ? "inline-flex" : "none";
+    }
     setText("kpi-pendientes", String(pendientes.length));
     setText("kpi-delivery-pendientes", String(deliveryActivos.length));
     setText("kpi-ocupadas", `${mesasRojas} ocup. / ${mesasVerdes} libres`);
@@ -1520,7 +1526,41 @@
         if (mod === "cierres") {
           await cargarYRenderizarCierres();
         }
+        cerrarMenuMovilAdmin();
       });
+    });
+
+    // Menú desplegable premium en celular (abrir / cerrar barra superior)
+    const btnMenuToggle = document.getElementById("btn-admin-menu-toggle");
+    const menuDrawer = document.getElementById("admin-topbar-drawer");
+    const menuToggleLabel = document.getElementById("admin-mobile-toggle-label");
+    const topbarEl = document.getElementById("admin-topbar");
+
+    function setMenuMovilAbierto(abierto) {
+      if (!menuDrawer || !btnMenuToggle) return;
+      menuDrawer.classList.toggle("open", abierto);
+      btnMenuToggle.classList.toggle("is-open", abierto);
+      btnMenuToggle.setAttribute("aria-expanded", String(abierto));
+      if (menuToggleLabel) {
+        menuToggleLabel.textContent = abierto ? "Cerrar" : "Menú";
+      }
+    }
+
+    function cerrarMenuMovilAdmin() {
+      setMenuMovilAbierto(false);
+    }
+
+    btnMenuToggle?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const estaAbierto = menuDrawer?.classList.contains("open");
+      setMenuMovilAbierto(!estaAbierto);
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!menuDrawer?.classList.contains("open")) return;
+      if (topbarEl && !topbarEl.contains(e.target)) {
+        cerrarMenuMovilAdmin();
+      }
     });
 
     // Eventos del Módulo de Cierres y Excel
