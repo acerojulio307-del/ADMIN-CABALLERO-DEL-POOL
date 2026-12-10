@@ -97,56 +97,75 @@
        ======================================================================== -->
   <div class="admin-shell" id="admin-app-shell" style="display: none;">
 
-    <!-- Barra Superior Admin -->
-    <header class="admin-topbar">
-      <div style="display: flex; align-items: center; gap: 12px;">
-        <div class="brand-crest" style="overflow: hidden; padding: 0;">
-          <img src="logo.jpg" alt="El Caballero del Pool" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;" />
-        </div>
-        <div>
-          <div class="brand-title">PANEL ADMIN · EL CABALLERO DEL POOL</div>
-          <div style="display: flex; align-items: center; gap: 8px; font-size: 0.74rem; color: var(--text-muted);">
-            <span class="pulse-dot"></span>
-            <span id="admin-conn-status">Sincronizado en Tiempo Real</span>
+    <!-- Barra Superior Admin (Compacta y Desplegable Premium en Celular) -->
+    <header class="admin-topbar" id="admin-topbar">
+      <div class="admin-topbar-head">
+        <div class="admin-brand-wrap">
+          <div class="brand-crest" style="overflow: hidden; padding: 0;">
+            <img src="logo.jpg" alt="El Caballero del Pool" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;" />
+          </div>
+          <div class="admin-brand-copy">
+            <div class="brand-title">PANEL ADMIN · EL CABALLERO DEL POOL</div>
+            <div class="admin-brand-status">
+              <span class="pulse-dot"></span>
+              <span id="admin-conn-status">Sincronizado en Tiempo Real</span>
+            </div>
           </div>
         </div>
+
+        <!-- Botón Premium para Desplegar / Cerrar el Menú en Celular -->
+        <button
+          type="button"
+          class="admin-mobile-toggle"
+          id="btn-admin-menu-toggle"
+          aria-expanded="false"
+          aria-controls="admin-topbar-drawer"
+          title="Desplegar o cerrar menú del panel"
+        >
+          <span class="notif-badge-pill admin-mobile-badge" id="badge-pendientes-mobile" style="display: none;">0</span>
+          <span class="admin-mobile-toggle-label" id="admin-mobile-toggle-label">Menú</span>
+          <span class="admin-mobile-chevron" aria-hidden="true">▾</span>
+        </button>
       </div>
 
-      <!-- Pestañas de los 4 Módulos -->
-      <nav class="admin-nav-tabs" aria-label="Módulos del Administrador">
-        <button type="button" class="admin-tab-btn active" data-module="reservas">
-          <span>🎱 Reservas &amp; Delivery</span>
-          <span class="notif-badge-pill" id="badge-pendientes-count">0</span>
-        </button>
-        <button type="button" class="admin-tab-btn" data-module="cierres">
-          <span>📊 Cierres &amp; Excel</span>
-        </button>
-        <button type="button" class="admin-tab-btn" data-module="catalogo">
-          <span>🍔 Catálogo</span>
-          <span class="notif-badge-pill" id="badge-catalogo-count" style="background: rgba(212,175,55,0.2); color: var(--gold-bright);">61</span>
-        </button>
-        <button type="button" class="admin-tab-btn" data-module="configuracion">
-          <span>⚙️ Configuración</span>
-        </button>
-      </nav>
+      <!-- Contenedor Desplegable (Inline en PC · Panel Luxury Desplegable en Celular) -->
+      <div class="admin-topbar-drawer" id="admin-topbar-drawer">
+        <!-- Pestañas de los 4 Módulos -->
+        <nav class="admin-nav-tabs" aria-label="Módulos del Administrador">
+          <button type="button" class="admin-tab-btn active" data-module="reservas">
+            <span>🎱 Reservas &amp; Delivery</span>
+            <span class="notif-badge-pill" id="badge-pendientes-count">0</span>
+          </button>
+          <button type="button" class="admin-tab-btn" data-module="cierres">
+            <span>📊 Cierres &amp; Excel</span>
+          </button>
+          <button type="button" class="admin-tab-btn" data-module="catalogo">
+            <span>🍔 Catálogo</span>
+            <span class="notif-badge-pill" id="badge-catalogo-count" style="background: rgba(212,175,55,0.2); color: var(--gold-bright);">61</span>
+          </button>
+          <button type="button" class="admin-tab-btn" data-module="configuracion">
+            <span>⚙️ Configuración</span>
+          </button>
+        </nav>
 
-      <!-- Acciones Rápidas Derecha -->
-      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-        <span id="admin-session-user" style="font-size: 0.78rem; color: var(--gold-bright); background: rgba(212,175,55,0.12); border: 1px solid var(--gold-border); padding: 5px 11px; border-radius: 999px; font-weight: 700;">
-          👤 Sesión: Dueño
-        </span>
-        <button type="button" class="btn-sm accept" id="btn-toggle-browser-notif" title="Activar notificaciones del navegador para nuevas reservas y pedidos de delivery">
-          🔔 Notificaciones: Activas
-        </button>
-        <button type="button" class="btn-sm extend" id="btn-toggle-sound" title="Activar/Silenciar alerta sonora de nuevas reservas y delivery">
-          🔊 Sonido: ON
-        </button>
-        <a href="https://acerojulio307-del.github.io/EL-CABALLERO-DEL-POOL/" target="_blank" class="btn-sm release">
-          ↗ Ver Página Pública
-        </a>
-        <button type="button" class="btn-sm reject" id="btn-admin-logout">
-          Salir
-        </button>
+        <!-- Acciones Rápidas Derecha -->
+        <div class="admin-quick-actions">
+          <span id="admin-session-user" class="admin-session-pill">
+            👤 Sesión: Dueño
+          </span>
+          <button type="button" class="btn-sm accept" id="btn-toggle-browser-notif" title="Activar notificaciones del navegador para nuevas reservas y pedidos de delivery">
+            🔔 Notificaciones: Activas
+          </button>
+          <button type="button" class="btn-sm extend" id="btn-toggle-sound" title="Activar/Silenciar alerta sonora de nuevas reservas y delivery">
+            🔊 Sonido: ON
+          </button>
+          <a href="https://acerojulio307-del.github.io/EL-CABALLERO-DEL-POOL/" target="_blank" class="btn-sm release">
+            ↗ Ver Página Pública
+          </a>
+          <button type="button" class="btn-sm reject" id="btn-admin-logout">
+            Salir
+          </button>
+        </div>
       </div>
     </header>
 
